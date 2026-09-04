@@ -1,14 +1,38 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="nova5_robot">
     <xacro:arg name="initial_positions_file" default="initial_positions.yaml" />
+    <xacro:arg name="sim_gazebo" default="false" />
+    <xacro:arg name="gripper_use_fake_hardware" default="true" />
 
     <!-- Import nova5_robot urdf file -->
     <xacro:include filename="$(find dobot_rviz)/urdf/nova5_robot.urdf" />
+
+    <!-- dobot_rviz's URDF roots at dummy_link with no parent, which is fine for RViz (no
+         physics) but means an unanchored robot free-falls the instant it's spawned into
+         Gazebo. Anchor it to a world link, same as cra_description's own robot xacros do. -->
+    <link name="world" />
+    <joint name="world_joint" type="fixed">
+        <parent link="world" />
+        <child link="dummy_link" />
+    </joint>
 
     <!-- Import control_xacro -->
     <xacro:include filename="nova5_robot.ros2_control.xacro" />
 
 
-    <xacro:nova5_robot_ros2_control name="FakeSystem" initial_positions_file="$(arg initial_positions_file)"/>
+    <xacro:nova5_robot_ros2_control name="FakeSystem" initial_positions_file="$(arg initial_positions_file)" sim_gazebo="$(arg sim_gazebo)"/>
+
+    <!-- Robotiq 2F-85 gripper mounted on the tool flange (Link6) -->
+    <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro" />
+    <xacro:robotiq_gripper name="RobotiqGripperHardwareInterface" prefix="" parent="Link6"
+                            use_fake_hardware="$(arg gripper_use_fake_hardware)" sim_gazebo="$(arg sim_gazebo)"
+                            include_ros2_control="true">
+        <!-- Link6's mesh is the tool flange disc itself: its bolt-circle face sits at the joint
+             origin (z=0) with the body receding into -Z, so the gripper mounts flush at the
+             origin, extending outward along Link6's own +Z. The gripper's own base mesh has a
+             ~3mm mounting boss behind its origin (z down to -0.00335 vs. Link6's face at
+             -0.00033), so nudge it out by that much to remove the mesh interpenetration. -->
+        <origin xyz="0 0 0.003" rpy="0 0 0" />
+    </xacro:robotiq_gripper>
 
 </robot>

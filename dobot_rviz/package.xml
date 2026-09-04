@@ -16,8 +16,10 @@
     <build_type>ament_cmake</build_type>
   </export>
   <exec_depend>rviz2</exec_depend>
-<exec_depend>xacro</exec_depend>
-<exec_depend>robot_state_publisher</exec_depend>
-<exec_depend>joint_state_publisher</exec_depend>
-<exec_depend>ros2launch</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
 </package>

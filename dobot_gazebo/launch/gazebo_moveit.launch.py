@@ -84,13 +84,9 @@ def generate_launch_description():
         remappings=[('/joint_states', '/rsp_joint_states')],
     )
 
-    world_to_base_tf = Node(
-        package='tf2_ros',
-        executable='static_transform_publisher',
-        arguments=['--frame-id', 'world', '--child-frame-id', 'base_link'],
-        parameters=[{'use_sim_time': True}],
-        output='log',
-    )
+    # No static world -> base_link here: robot_state_publisher already publishes
+    # world -> dummy_link (+3 cm) -> base_link from the model, and a second parent made
+    # TF readers see base_link (and the arm) 3 cm too low, depending on which came last.
 
     spawn_entity = Node(
         package='ros_gz_sim',
@@ -183,7 +179,6 @@ def generate_launch_description():
         clock_bridge,
         clock_bridge_throttled,
         node_robot_state_publisher,
-        world_to_base_tf,
         joint_state_relay_node,
         spawn_entity,
         close_evt1,

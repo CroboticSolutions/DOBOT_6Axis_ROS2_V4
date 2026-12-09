@@ -9,9 +9,10 @@ from launch.actions import (
     RegisterEventHandler,
     SetEnvironmentVariable,
 )
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node, SetParameter
 from launch_ros.substitutions import FindPackageShare
 import xacro
@@ -62,12 +63,15 @@ def generate_launch_description():
         'cr.sdf',
     )
 
+    # gui:=false runs the Gazebo server only (no 3D window; saves about one core).
+    gui = LaunchConfiguration('gui')
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             PathJoinSubstitution([FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py'])
         ),
         launch_arguments={
-            'gz_args': ['-r -v 4 ', world_file],
+            'gz_args': ['-r -v 4 ', PythonExpression(["'' if '", gui, "'.lower() in ('true', '1') else '-s '"]),
+                        world_file],
             'gz_version': '6',
         }.items(),
     )
@@ -99,11 +103,24 @@ def generate_launch_description():
         output='screen',
     )
 
+    # Gazebo publishes its clock after every physics step (1 kHz). Forwarding all
+    # of them makes every use_sim_time node wake up 1000 times per simulated
+    # second; clock_rate:=N forwards N per simulated second (0 = every step).
+    clock_rate = LaunchConfiguration('clock_rate')
+    every_step = PythonExpression(['float(', clock_rate, ') <= 0'])
     clock_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
         output='screen',
+        condition=IfCondition(every_step),
+    )
+    clock_bridge_throttled = Node(
+        package='dobot_gazebo',
+        executable='clock_bridge',
+        parameters=[{'rate': clock_rate, 'use_sim_time': False}],
+        output='screen',
+        condition=UnlessCondition(every_step),
     )
 
     load_joint_state_controller = Node(
@@ -147,6 +164,16 @@ def generate_launch_description():
             default_value=world_file,
             description='Gazebo Sim world SDF file',
         ),
+        DeclareLaunchArgument(
+            'gui',
+            default_value='true',
+            description='Open the Gazebo window (false = server only, saves about one core)',
+        ),
+        DeclareLaunchArgument(
+            'clock_rate',
+            default_value='100',
+            description='ROS /clock messages per second of sim time (0 = every physics step)',
+        ),
         SetEnvironmentVariable(
             name='GZ_SIM_RESOURCE_PATH',
             value=os.path.dirname(cra_description_share),
@@ -154,6 +181,7 @@ def generate_launch_description():
         SetParameter(name='use_sim_time', value=True),
         gz_sim,
         clock_bridge,
+        clock_bridge_throttled,
         node_robot_state_publisher,
         world_to_base_tf,
         joint_state_relay_node,

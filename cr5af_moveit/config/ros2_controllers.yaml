@@ -9,6 +9,16 @@ controller_manager:
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
 
+    # MoveIt Servo output (arm_api2 SERVO_CTL, servo_output: forward_position). Not
+    # started here: arm_api2 loads and activates it on entering SERVO_CTL and switches
+    # back to cr5af_group_controller on leaving. Velocities, because Gazebo applies them
+    # as they are: a position command goes through gz_ros2_control's gain 0.1 (not
+    # settable from this file in gz_ros2_control 0.7), and Servo, commanding "measured +
+    # one 10 ms step", then moved the arm at ~8 % of the twist (2026-12-10). Through the
+    # trajectory controller it crept at ~1-2 %.
+    forward_velocity_controller:
+      type: velocity_controllers/JointGroupVelocityController
+
 cr5af_group_controller:
   ros__parameters:
     joints:
@@ -23,3 +33,15 @@ cr5af_group_controller:
     state_interfaces:
       - position
       - velocity
+
+forward_velocity_controller:
+  ros__parameters:
+    joints:
+      - joint1
+      - joint2
+      - joint3
+      - joint4
+      - joint5
+      - joint6
+    interface_name: velocity
+

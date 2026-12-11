@@ -40,10 +40,21 @@
           filename="file://$(find cra_description)/meshes/cr5af/base_link.STL" />
       </geometry>
     </collision>
+    <!-- Stand under the base, down to the floor: the base sits 10 cm up, level with the
+         apple-picking cell's infeed belt (as in the real cell). -->
+    <visual>
+      <origin xyz="0 0 -0.05" rpy="0 0 0" />
+      <geometry><box size="0.22 0.22 0.1" /></geometry>
+      <material name="stand"><color rgba="0.3 0.3 0.32 1" /></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.05" rpy="0 0 0" />
+      <geometry><box size="0.22 0.22 0.1" /></geometry>
+    </collision>
   </link>
     <link  name="world"/>
   <joint name="world_joint" type="fixed">
-    <origin xyz="0 0 0.03" rpy="0 0 0" />
+    <origin xyz="0 0 0.10" rpy="0 0 0" />
     <parent link="world" />
     <child  link="dummy_link" />
   </joint>

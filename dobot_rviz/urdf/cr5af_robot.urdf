@@ -221,7 +221,7 @@
       lower="-2.7925"
       upper="2.7925"
       effort="100"
-      velocity="3.89" />
+      velocity="3.14" />
   </joint>
   <link
     name="Link4">

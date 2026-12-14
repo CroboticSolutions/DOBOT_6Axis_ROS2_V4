@@ -21,7 +21,7 @@ joint_limits:
     max_acceleration: 6.28
   joint3:
     has_velocity_limits: true
-    max_velocity: 3.89
+    max_velocity: 3.14  # rated 180 deg/s (CR5AF datasheet); was 3.89
     has_acceleration_limits: true
     max_acceleration: 7.78
   joint4:

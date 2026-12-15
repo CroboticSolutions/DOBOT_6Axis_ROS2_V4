@@ -1,17 +1,19 @@
 # MoveIt Planning Pipeline Configuration for DOBOT Robots
 # This configuration ensures proper start state synchronization and validation
 
-# Planning plugin to be used for motion planning (MoveIt2 Humble format)
-planning_plugin: ompl_interface/OMPLPlanner
-
-# Request adapters are applied to the planning request before planning
-request_adapters: >-
-  default_planner_request_adapters/AddTimeOptimalParameterization
-  default_planner_request_adapters/ResolveConstraintFrames
-  default_planner_request_adapters/FixWorkspaceBounds
-  default_planner_request_adapters/FixStartStateBounds
-  default_planner_request_adapters/FixStartStateCollision
-  default_planner_request_adapters/FixStartStatePathConstraints
+# Planning plugins and adapters (MoveIt 2 Jazzy format, as Dobot's jazzy branch writes it for the CR5).
+# Humble's FixStartStatePathConstraints has no Jazzy counterpart.
+planning_plugins:
+  - ompl_interface/OMPLPlanner
+request_adapters:
+  - default_planning_request_adapters/ResolveConstraintFrames
+  - default_planning_request_adapters/ValidateWorkspaceBounds
+  - default_planning_request_adapters/CheckStartStateBounds
+  - default_planning_request_adapters/CheckStartStateCollision
+response_adapters:
+  - default_planning_response_adapters/AddTimeOptimalParameterization
+  - default_planning_response_adapters/ValidateSolution
+  - default_planning_response_adapters/DisplayMotionPath
 
 # OMPL Planner Configuration
 ompl:

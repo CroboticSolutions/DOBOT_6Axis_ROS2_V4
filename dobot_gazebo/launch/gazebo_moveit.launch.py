@@ -72,7 +72,6 @@ def generate_launch_description():
         launch_arguments={
             'gz_args': ['-r -v 4 ', PythonExpression(["'' if '", gui, "'.lower() in ('true', '1') else '-s '"]),
                         world_file],
-            'gz_version': '6',
         }.items(),
     )
 

@@ -82,7 +82,6 @@ def my_generate_gazebo_launch(ld, moveit_config):
         ),
         launch_arguments={
             'gz_args': ['-r -v 4 ', world_file],
-            'gz_version': '6',
         }.items(),
     )
 

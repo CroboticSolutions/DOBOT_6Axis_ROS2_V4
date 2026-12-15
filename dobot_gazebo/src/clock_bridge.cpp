@@ -16,8 +16,8 @@
 #include <stdexcept>
 #include <string>
 
-#include <ignition/msgs/clock.pb.h>
-#include <ignition/transport/Node.hh>
+#include <gz/msgs/clock.pb.h>
+#include <gz/transport/Node.hh>
 #include <rclcpp/rclcpp.hpp>
 #include <rosgraph_msgs/msg/clock.hpp>
 
@@ -44,7 +44,7 @@ public:
   }
 
 private:
-  void OnClock(const ignition::msgs::Clock & _msg)
+  void OnClock(const gz::msgs::Clock & _msg)
   {
     const int64_t t = static_cast<int64_t>(_msg.sim().sec()) * 1000000000LL +
       _msg.sim().nsec();
@@ -59,7 +59,7 @@ private:
     pub_->publish(out);
   }
 
-  ignition::transport::Node gz_;
+  gz::transport::Node gz_;
   rclcpp::Publisher<rosgraph_msgs::msg::Clock>::SharedPtr pub_;
   int64_t period_ns_{1};
   int64_t last_{-1};

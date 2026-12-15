@@ -16,8 +16,8 @@
 
   <depend>rclcpp</depend>
   <depend>rosgraph_msgs</depend>
-  <depend>ignition-transport11</depend>
-  <depend>ignition-msgs8</depend>
+  <depend>gz_transport_vendor</depend>
+  <depend>gz_msgs_vendor</depend>
 
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>

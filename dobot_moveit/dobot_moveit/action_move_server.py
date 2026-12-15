@@ -31,7 +31,27 @@ class FollowJointTrajectoryServer(Node):
 
         # 声明超时参数（默认120秒）
         self.declare_parameter('trajectory_execution_timeout', 120.0)
+        # ServoJ 同步策略（保证"发送间隔 < 指令运行时间 t"，避免段末等目标造成顿挫）：
+        #   extend_t     = 按计划时刻发送，把 t 抬高一个提前量 lead（send 间隔 = 段时长，t = 段时长 + lead）
+        #   advance_send = t 保持段时长，把发送时刻提前 lead（send 间隔 = 段时长 - lead，t = 段时长）
+        self.declare_parameter('servoj_sync_mode', 'extend_t')
+        # 提前量 lead = max(段时长 × servoj_lead_percent%, servoj_lead_min_sec)
+        #   比例项：如 5.0 表示"比 t 小 5%"；绝对项：如 0.005 表示固定 5ms 下限
+        self.declare_parameter('servoj_lead_percent', 5.0)
+        self.declare_parameter('servoj_lead_min_sec', 0.005)
+
         self._timeout = self.get_parameter('trajectory_execution_timeout').value
+        self._sync_mode = str(self.get_parameter('servoj_sync_mode').value)
+        self._lead_percent = float(self.get_parameter('servoj_lead_percent').value)
+        self._lead_min_sec = float(self.get_parameter('servoj_lead_min_sec').value)
+        if self._sync_mode not in ('extend_t', 'advance_send'):
+            self.get_logger().warning(
+                f"未知 servoj_sync_mode='{self._sync_mode}'，回退为 extend_t")
+            self._sync_mode = 'extend_t'
+        self.get_logger().info(
+            f"ServoJ 同步策略={self._sync_mode}, "
+            f"lead=max({self._lead_percent:.1f}% × 段时长, {self._lead_min_sec * 1000.0:.1f}ms)"
+        )
 
         self._action_server = ActionServer(
             self, FollowJointTrajectory,
@@ -118,6 +138,9 @@ class FollowJointTrajectoryServer(Node):
         dur = pts[-1][1]
         self.get_logger().info(f"执行轨迹: {n}点 / {dur:.2f}s (超时: {timeout}s)")
 
+        last_cmd_t = 0.1
+        last_send = 0.0     # 最近一次指令的计划发送时刻
+        sched = 0.0         # advance_send 模式自维护的压缩时间轴
         for i, (deg, t_target) in enumerate(pts):
             # 检查超时
             if time.time() - t0 > timeout:
@@ -129,17 +152,38 @@ class FollowJointTrajectoryServer(Node):
                 self.get_logger().info(f"取消-点{i}")
                 return False
 
-            dt = 0.1 if i == 0 else t_target - pts[i - 1][1]
-            dt = max(0.05, min(dt, 3600.0))
-            self._wait_until(t_target, t0)
+            # 段时长：首点取真实首段（原来硬编码 0.1，与实际首段不符）
+            if i == 0:
+                seg_dt = (pts[1][1] - t_target) if n > 1 else 0.1
+            else:
+                seg_dt = t_target - pts[i - 1][1]
+            seg_dt = max(0.004, seg_dt)
 
-            if not self._call_servoj(deg, dt):
+            lead = self._servoj_lead(seg_dt)
+            if self._sync_mode == 'advance_send':
+                # 方案B：t 保持段时长，压缩发送周期 → 间隔 = seg_dt - lead < t
+                # 必须用"累计时间轴"；直接用 t_target - lead 会因常数提前量前后抵消而无效
+                if i > 0:
+                    sched += seg_dt - lead
+                send_at, t_cmd, interval = sched, seg_dt, seg_dt - lead
+            else:
+                # 方案A：按计划时刻发送，抬高 t → 间隔 = seg_dt < t = seg_dt + lead
+                send_at, t_cmd, interval = t_target, seg_dt + lead, seg_dt
+
+            self._wait_until(send_at, t0)
+            last_send = send_at
+            last_cmd_t = t_cmd
+
+            if not self._call_servoj(deg, t_cmd):
                 self.get_logger().error(f"ServoJ@{i} 失败")
                 self._do_stop()
                 return True
 
             if i % 10 == 0 or i == n - 1:
-                self.get_logger().info(f"点{i}/{n-1}: dt={dt:.3f}s T={time.time()-t0:.2f}s")
+                self.get_logger().info(
+                    f"点{i}/{n-1}: 间隔={interval * 1000.0:.1f}ms "
+                    f"t={t_cmd * 1000.0:.1f}ms (lead={lead * 1000.0:.1f}ms) "
+                    f"T={time.time()-t0:.2f}s")
 
         # 检查最终超时
         if time.time() - t0 > timeout:
@@ -147,10 +191,11 @@ class FollowJointTrajectoryServer(Node):
             self._do_stop()  # 阻塞停止，确保机器人停止
             return True
 
-        last_dt = pts[-1][1] - pts[-2][1] if n > 1 else 0.1
-        rem = dur + last_dt * 0.5 - (time.time() - t0)
-        if rem > 0:
-            self._wait_until(dur + last_dt * 0.5, t0)
+        # 等最后一段完整走完（ServoJ t=last_cmd_t）再做到位检查
+        # 原来只等 0.5×段时长，机器人尚未到位就开始检查，误差偏大
+        tail = last_send + last_cmd_t
+        if tail - (time.time() - t0) > 0:
+            self._wait_until(tail, t0)
 
         self._verify_position(pts[-1][0])
         self.get_logger().info("轨迹执行完成")
@@ -187,12 +232,25 @@ class FollowJointTrajectoryServer(Node):
                 break
             rclpy.spin_once(self, timeout_sec=min(rem, 0.01))
 
+    def _servoj_lead(self, seg_dt):
+        """提前量(秒) = max(段时长 × 百分比, 绝对下限)，并限制不超过半段。
+
+        extend_t     : 发送间隔 = seg_dt，      t = seg_dt + lead → 间隔 < t
+        advance_send : 发送间隔 = seg_dt - lead，t = seg_dt         → 间隔 < t
+        """
+        lead = max(self._lead_percent / 100.0 * seg_dt, self._lead_min_sec)
+        # 上限半段：避免压缩时间轴出现非正间隔，或 t 被抬得过多
+        return min(lead, 0.5 * seg_dt)
+
     def _call_servoj(self, deg, t):
         req = ServoJ.Request()
         req.a, req.b, req.c = float(deg[0]), float(deg[1]), float(deg[2])
         req.d, req.e, req.f = float(deg[3]), float(deg[4]), float(deg[5])
-        req.param_value = [f"t={max(0.004, t)}"]
-        return self._call(self._srv_servoj, req, timeout=max(3.0, t * 10))
+        # 保留 5 位小数：避免浮点误差产生 t=0.09999999999999998 这类串
+        req.param_value = [f"t={round(max(0.004, t), 5)}"]
+        # 单次 ServoJ 正常往返仅几十 ms；卡住时最多阻塞 t+0.5s，
+        # 原实现 max(3.0, t*10) 可达 3s，会让机器人在段中停等造成顿挫
+        return self._call(self._srv_servoj, req, timeout=max(0.5, t + 0.5))
 
     def _verify_position(self, target_deg):
         if not self._srv_angle.service_is_ready():

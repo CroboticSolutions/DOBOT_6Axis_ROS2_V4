@@ -19,7 +19,9 @@ int main(int argc, char *argv[])
 
   // 创建关节状态消息和发布者
   sensor_msgs::msg::JointState joint_state_msg;
-  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub = robot->create_publisher<sensor_msgs::msg::JointState>("joint_states", 10);
+  // 发布到 /joint_states_robot（原始关节数据），由 dobot_moveit 的中继转成 /joint_states，
+  // 避免与 Gazebo 的 joint_state_broadcaster 抢占 /joint_states，从而不影响仿真
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub = robot->create_publisher<sensor_msgs::msg::JointState>("joint_states_robot", 10);
   joint_state_msg.name = {"joint1", "joint2", "joint3", "joint4", "joint5", "joint6"};
   joint_state_msg.position = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
 

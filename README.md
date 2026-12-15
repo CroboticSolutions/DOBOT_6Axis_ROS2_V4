@@ -150,19 +150,7 @@ ros2 launch dobot_gazebo gazebo_moveit.launch.py
 ros2 launch dobot_moveit moveit_gazebo.launch.py
 ```
 
-### 6. Motion Demo Scripts
-
-Run pre-built motion demos for quick testing:
-
-```bash
-# Terminal 1: Connect to robot first
-ros2 launch dobot_bringup_v4 dobot_bringup_ros2.launch.py
-
-# Terminal 2: Run basic motion demo (MovJ/MovL/DO control)
-ros2 run dobot_demo demo
-```
-
-### 7. Servo Action Client
+### 6. Servo Action Client
 
 Test joint trajectory control via action client (sends single-point trajectory goals periodically):
 

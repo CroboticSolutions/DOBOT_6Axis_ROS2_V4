@@ -150,19 +150,7 @@ ros2 launch dobot_gazebo gazebo_moveit.launch.py
 ros2 launch dobot_moveit moveit_gazebo.launch.py
 ```
 
-### 6. 运动演示脚本
-
-运行预构建的运动演示程序进行快速测试：
-
-```bash
-# 终端1：先连接机器人
-ros2 launch dobot_bringup_v4 dobot_bringup_ros2.launch.py
-
-# 终端2：运行基础运动演示（包含 MovJ/MovL/DO 控制）
-ros2 run dobot_demo demo
-```
-
-### 7. 伺服动作客户端
+### 6. 伺服动作客户端
 
 通过动作客户端测试关节轨迹控制（周期性发送单步轨迹目标）：
 

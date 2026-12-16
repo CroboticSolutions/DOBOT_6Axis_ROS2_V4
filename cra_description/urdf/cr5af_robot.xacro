@@ -40,22 +40,22 @@
           filename="file://$(find cra_description)/meshes/cr5af/base_link.STL" />
       </geometry>
     </collision>
-    <!-- Cylinder under the base, down to the floor: the base sits 0.913 m up, so that joint 2
-         (0.147 m above it) is 17 cm above the apple-picking cell's infeed belt (0.89 m, as in
-         the real cell). Keep in step with world_joint below. -->
+    <!-- Cylinder under the base, down to the floor: the base sits 0.963 m up, so that joint 2
+         (0.147 m above it) is 22 cm above the apple-picking cell's infeed belt (0.89 m; 5 cm
+         more than measured on the real cell). Keep in step with world_joint below. -->
     <visual>
-      <origin xyz="0 0 -0.4565" rpy="0 0 0" />
-      <geometry><cylinder radius="0.11" length="0.913" /></geometry>
+      <origin xyz="0 0 -0.4815" rpy="0 0 0" />
+      <geometry><cylinder radius="0.11" length="0.963" /></geometry>
       <material name="stand"><color rgba="0.3 0.3 0.32 1" /></material>
     </visual>
     <collision>
-      <origin xyz="0 0 -0.4565" rpy="0 0 0" />
-      <geometry><cylinder radius="0.11" length="0.913" /></geometry>
+      <origin xyz="0 0 -0.4815" rpy="0 0 0" />
+      <geometry><cylinder radius="0.11" length="0.963" /></geometry>
     </collision>
   </link>
     <link  name="world"/>
   <joint name="world_joint" type="fixed">
-    <origin xyz="0 0 0.913" rpy="0 0 0" />
+    <origin xyz="0 0 0.963" rpy="0 0 0" />
     <parent link="world" />
     <child  link="dummy_link" />
   </joint>

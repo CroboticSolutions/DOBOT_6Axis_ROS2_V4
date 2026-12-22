@@ -53,7 +53,13 @@ def generate_launch_description():
 
     xacro_file = os.path.join(cra_description_share, 'urdf', urdf_name)
     doc = xacro.parse(open(xacro_file))
-    xacro.process_doc(doc)
+    # The CR5AF's mount (base height above the floor, the cylinder under it) from the environment, as
+    # DOBOT_TYPE: jabuka's apple_picking sim.launch.py sets them from its cell layout.
+    mount = {arg: os.environ[env] for arg, env in (('mount_z', 'DOBOT_MOUNT_Z'),
+                                                   ('stand_height', 'DOBOT_STAND_HEIGHT'),
+                                                   ('stand_radius', 'DOBOT_STAND_RADIUS'))
+             if name == 'cr5af' and os.environ.get(env)}
+    xacro.process_doc(doc, mappings=mount)
     robot_description_config = convert_urdf_for_gz_sim(doc.toxml(), controllers_yaml)
     robot_description = {'robot_description': robot_description_config}
 

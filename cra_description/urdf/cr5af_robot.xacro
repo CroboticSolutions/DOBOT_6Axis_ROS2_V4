@@ -1,5 +1,12 @@
 <?xml version="1.0"?>
 <robot name="cr5af_robot" xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- The mount: base height above world (the floor), the cylinder under it (xacro args, e.g. mount_z:=0.963). -->
+  <xacro:arg name="mount_z" default="0.963" />
+  <xacro:arg name="stand_height" default="$(arg mount_z)" />
+  <xacro:arg name="stand_radius" default="0.11" />
+  <xacro:property name="mount_z" value="$(arg mount_z)" />
+  <xacro:property name="stand_height" value="$(arg stand_height)" />
+  <xacro:property name="stand_radius" value="$(arg stand_radius)" />
   <link name="dummy_link" />
   <link
     name="base_link">
@@ -40,22 +47,23 @@
           filename="file://$(find cra_description)/meshes/cr5af/base_link.STL" />
       </geometry>
     </collision>
-    <!-- Cylinder under the base, down to the floor: the base sits 0.963 m up, so that joint 2
-         (0.147 m above it) is 22 cm above the apple-picking cell's infeed belt (0.89 m; 5 cm
-         more than measured on the real cell). Keep in step with world_joint below. -->
+    <!-- Cylinder under the base, stand_height long (default: down to the floor). The base sits mount_z
+         above world (the floor): 0.963 m by default, so that joint 2 (0.147 m above it) is 22 cm above the
+         apple-picking cell's infeed belt (0.89 m; 5 cm more than measured on the real cell). The twins pass
+         both from jabuka_cell's layout.yaml (its robot asset). -->
     <visual>
-      <origin xyz="0 0 -0.4815" rpy="0 0 0" />
-      <geometry><cylinder radius="0.11" length="0.963" /></geometry>
+      <origin xyz="0 0 ${-0.5 * stand_height}" rpy="0 0 0" />
+      <geometry><cylinder radius="${stand_radius}" length="${stand_height}" /></geometry>
       <material name="stand"><color rgba="0.3 0.3 0.32 1" /></material>
     </visual>
     <collision>
-      <origin xyz="0 0 -0.4815" rpy="0 0 0" />
-      <geometry><cylinder radius="0.11" length="0.963" /></geometry>
+      <origin xyz="0 0 ${-0.5 * stand_height}" rpy="0 0 0" />
+      <geometry><cylinder radius="${stand_radius}" length="${stand_height}" /></geometry>
     </collision>
   </link>
     <link  name="world"/>
   <joint name="world_joint" type="fixed">
-    <origin xyz="0 0 0.963" rpy="0 0 0" />
+    <origin xyz="0 0 ${mount_z}" rpy="0 0 0" />
     <parent link="world" />
     <child  link="dummy_link" />
   </joint>
